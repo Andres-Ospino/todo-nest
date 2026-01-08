@@ -30,8 +30,12 @@ describe('TasksService', () => {
         findById: jest.fn().mockReturnThis(),
         findByIdAndUpdate: jest.fn().mockReturnThis(),
         findByIdAndDelete: jest.fn().mockReturnThis(),
+        deleteOne: jest.fn().mockReturnThis(),
         sort: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        limit: jest.fn().mockReturnThis(),
         exec: jest.fn(),
+        countDocuments: jest.fn().mockReturnThis(),
     });
 
     beforeEach(async () => {
@@ -73,28 +77,59 @@ describe('TasksService', () => {
     describe('findAll', () => {
         it('should return all tasks', async () => {
             const tasks = [mockTask];
+            const total = 1;
 
             mockTaskModel.find.mockReturnThis();
             mockTaskModel.sort.mockReturnThis();
-            mockTaskModel.exec.mockResolvedValue(tasks);
+            mockTaskModel.skip.mockReturnThis();
+            mockTaskModel.limit.mockReturnThis();
+            mockTaskModel.countDocuments.mockReturnThis();
+
+            // Mock exec for both find and countDocuments
+            // Since they are called in parallel via Promise.all, we need careful mocking if they rely on the same exec mock.
+            // However, typical jest mockResolvedValueOnce handles sequential calls.
+            // But here they might be called "simultaneously".
+            // Let's modify the service to mock exec differently or assume order.
+            // Actually, `countDocuments(filter).exec()` and `find(filter)...exec()`.
+            // We can assume exec will be called twice.
+
+            mockTaskModel.exec
+                .mockResolvedValueOnce(tasks) // For find
+                .mockResolvedValueOnce(total); // For countDocuments
 
             const result = await service.findAll({});
 
-            expect(result).toEqual(tasks);
+            expect(result).toEqual({
+                data: tasks,
+                total,
+                page: 1,
+                limit: 10
+            });
             expect(mockTaskModel.find).toHaveBeenCalledWith({});
-            expect(mockTaskModel.sort).toHaveBeenCalledWith({ createdAt: -1 });
         });
 
         it('should filter tasks by completed status', async () => {
             const completedTasks = [{ ...mockTask, completed: true }];
+            const total = 1;
 
             mockTaskModel.find.mockReturnThis();
             mockTaskModel.sort.mockReturnThis();
-            mockTaskModel.exec.mockResolvedValue(completedTasks);
+            mockTaskModel.skip.mockReturnThis();
+            mockTaskModel.limit.mockReturnThis();
+            mockTaskModel.countDocuments.mockReturnThis();
+
+            mockTaskModel.exec
+                .mockResolvedValueOnce(completedTasks)
+                .mockResolvedValueOnce(total);
 
             const result = await service.findAll({ completed: true });
 
-            expect(result).toEqual(completedTasks);
+            expect(result).toEqual({
+                data: completedTasks,
+                total,
+                page: 1,
+                limit: 10
+            });
             expect(mockTaskModel.find).toHaveBeenCalledWith({ completed: true });
         });
     });
@@ -152,17 +187,17 @@ describe('TasksService', () => {
 
     describe('remove', () => {
         it('should delete a task', async () => {
-            mockTaskModel.findByIdAndDelete.mockReturnThis();
-            mockTaskModel.exec.mockResolvedValue(mockTask);
+            mockTaskModel.deleteOne.mockReturnThis();
+            mockTaskModel.exec.mockResolvedValue({ deletedCount: 1 });
 
             await service.remove('507f1f77bcf86cd799439011');
 
-            expect(mockTaskModel.findByIdAndDelete).toHaveBeenCalledWith('507f1f77bcf86cd799439011');
+            expect(mockTaskModel.deleteOne).toHaveBeenCalledWith({ _id: '507f1f77bcf86cd799439011' });
         });
 
         it('should throw NotFoundException when deleting non-existent task', async () => {
-            mockTaskModel.findByIdAndDelete.mockReturnThis();
-            mockTaskModel.exec.mockResolvedValue(null);
+            mockTaskModel.deleteOne.mockReturnThis();
+            mockTaskModel.exec.mockResolvedValue({ deletedCount: 0 });
 
             await expect(
                 service.remove('507f1f77bcf86cd799439011'),

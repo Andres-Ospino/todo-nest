@@ -81,9 +81,10 @@ export class TasksService {
      * Delete a task
      */
     async remove(id: string): Promise<void> {
-        const result = await this.taskModel.deleteOne({ _id: id }).exec();
+        // Use findByIdAndDelete which is safer and standard for ID operations
+        const result = await this.taskModel.findByIdAndDelete(id).exec();
 
-        if (result.deletedCount === 0) {
+        if (!result) {
             throw new NotFoundException(`Task with ID "${id}" not found`);
         }
     }
