@@ -41,19 +41,38 @@ export class TasksController {
     }
 
     @Get()
-    @ApiOperation({ summary: 'Get all tasks with optional filtering' })
+    @ApiOperation({ summary: 'Get all tasks with optional filtering and pagination' })
     @ApiQuery({
         name: 'completed',
         required: false,
         type: Boolean,
         description: 'Filter by completion status',
     })
+    @ApiQuery({
+        name: 'page',
+        required: false,
+        type: Number,
+        description: 'Page number (default 1)',
+    })
+    @ApiQuery({
+        name: 'limit',
+        required: false,
+        type: Number,
+        description: 'Items per page (default 10)',
+    })
     @ApiResponse({
         status: 200,
-        description: 'List of tasks',
-        type: [Task],
+        description: 'Paginated list of tasks',
+        schema: {
+            properties: {
+                data: { type: 'array', items: { $ref: '#/components/schemas/Task' } },
+                total: { type: 'number' },
+                page: { type: 'number' },
+                limit: { type: 'number' },
+            },
+        },
     })
-    findAll(@Query() filterDto: FilterTaskDto): Promise<Task[]> {
+    findAll(@Query() filterDto: FilterTaskDto): Promise<{ data: Task[]; total: number; page: number; limit: number }> {
         return this.tasksService.findAll(filterDto);
     }
 

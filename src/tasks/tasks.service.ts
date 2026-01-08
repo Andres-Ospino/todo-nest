@@ -19,16 +19,34 @@ export class TasksService {
     }
 
     /**
-     * Find all tasks with optional filtering
+     * Find all tasks with optional filtering and pagination
      */
-    async findAll(filterDto: FilterTaskDto): Promise<Task[]> {
+    async findAll(filterDto: FilterTaskDto): Promise<{ data: Task[]; total: number; page: number; limit: number }> {
+        const { completed, page = 1, limit = 10 } = filterDto;
         const filter: any = {};
 
-        if (filterDto.completed !== undefined) {
-            filter.completed = filterDto.completed;
+        if (completed !== undefined) {
+            filter.completed = completed;
         }
 
-        return this.taskModel.find(filter).sort({ createdAt: -1 }).exec();
+        const skip = (page - 1) * limit;
+
+        const [data, total] = await Promise.all([
+            this.taskModel
+                .find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .exec(),
+            this.taskModel.countDocuments(filter).exec(),
+        ]);
+
+        return {
+            data,
+            total,
+            page,
+            limit,
+        };
     }
 
     /**
@@ -45,7 +63,7 @@ export class TasksService {
     }
 
     /**
-     * Update a task's completion status
+     * Update a task
      */
     async update(id: string, updateTaskDto: UpdateTaskDto): Promise<Task> {
         const updatedTask = await this.taskModel
@@ -63,6 +81,7 @@ export class TasksService {
      * Delete a task
      */
     async remove(id: string): Promise<void> {
+        // Use findByIdAndDelete which is safer and standard for ID operations
         const result = await this.taskModel.findByIdAndDelete(id).exec();
 
         if (!result) {
