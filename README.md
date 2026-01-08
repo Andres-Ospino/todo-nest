@@ -1,267 +1,108 @@
 # To-Do API - Backend
 
-NestJS backend for the To-Do application with MongoDB integration.
+NestJS backend for the To-Do application with MongoDB Atlas integration.
 
-## 🚀 Tech Stack
+## 🚀 Quick Deploy to Google Cloud Run
 
-- **NestJS** v10 - Progressive Node.js framework
-- **MongoDB** - NoSQL database
-- **Mongoose** - MongoDB ODM
-- **Swagger/OpenAPI** - API documentation
-- **class-validator** - DTO validation
-- **class-transformer** - Data transformation
+### Prerequisites
+- Google Cloud account with billing enabled
+- `gcloud` CLI installed and authenticated
+- MongoDB Atlas cluster (already configured)
 
-## 📋 Features
+### Deploy
 
-- ✅ RESTful API with CRUD operations
-- ✅ MongoDB integration with Mongoose
-- ✅ DTO validation with decorators
-- ✅ Global exception handling
-- ✅ Swagger/OpenAPI documentation
-- ✅ CORS enabled for Flutter app
-- ✅ Environment configuration
-- ✅ Docker support
-
-## 🏗️ Project Structure
-
-```
-src/
-├── tasks/
-│   ├── dto/
-│   │   ├── create-task.dto.ts       # Create task validation
-│   │   ├── update-task.dto.ts       # Update task validation
-│   │   └── filter-task.dto.ts       # Query filter validation
-│   ├── schemas/
-│   │   └── task.schema.ts           # Mongoose schema
-│   ├── tasks.controller.ts          # HTTP endpoints
-│   ├── tasks.service.ts             # Business logic
-│   └── tasks.module.ts              # Tasks module
-├── common/
-│   └── filters/
-│       └── http-exception.filter.ts # Global error handler
-├── app.module.ts                    # Root module
-└── main.ts                          # Application entry
+1. **Edit deploy.sh** and set your GCP project ID:
+```bash
+PROJECT_ID="your-gcp-project-id"
 ```
 
-## 📦 Installation
+2. **Run deployment**:
+```bash
+./deploy.sh
+```
+
+3. **Get your API URL**:
+After deployment, Cloud Run will provide a URL like:
+```
+https://todo-api-xxxxx-uc.a.run.app
+```
+
+## 🔧 Environment Variables
+
+The app uses these environment variables:
+
+- `PORT`: Server port (8080 for Cloud Run)
+- `NODE_ENV`: Environment (production/development)
+- `MONGODB_URI`: MongoDB Atlas connection string
+
+**MongoDB Atlas is already configured** ✅
+
+## 📦 Local Development
 
 ```bash
 # Install dependencies
 npm install
-```
 
-## 🔧 Configuration
+# Create .env file (already exists with Atlas URI)
+cp .env.example .env
 
-Create a `.env` file in the project root:
-
-```env
-NODE_ENV=development
-PORT=3000
-MONGODB_URI=mongodb://localhost:27017/todo_db
-```
-
-## 🚀 Running the Application
-
-### Development Mode
-
-```bash
-# Start MongoDB (ensure MongoDB is running)
-# Option 1: Local MongoDB
-mongod
-
-# Option 2: Docker
-docker run -d -p 27017:27017 --name mongodb mongo:6
-
-# Start the development server
+# Run in development mode
 npm run start:dev
 ```
 
-The API will be available at `http://localhost:3000`
-
-### Production Mode
+## 🐳 Docker (Optional)
 
 ```bash
-# Build the application
-npm run build
+# Build image
+docker build -t todo-api .
 
-# Start the production server
-npm run start:prod
-```
-
-### Docker Mode
-
-```bash
-# From the project root
-docker-compose up --build
+# Run container
+docker run -p 8080:8080 \
+  -e MONGODB_URI="your-mongodb-uri" \
+  todo-api
 ```
 
 ## 📚 API Documentation
 
-Once the server is running, access the interactive Swagger documentation at:
+Once deployed, access Swagger docs at:
+- Local: http://localhost:3000/api
+- Cloud Run: https://your-app-url/api
 
-**http://localhost:3000/api**
-
-### API Endpoints
+## 🔗 API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/tasks` | Create a new task |
-| GET | `/tasks` | Get all tasks (supports `?completed=true\|false`) |
-| GET | `/tasks/:id` | Get a specific task |
-| PATCH | `/tasks/:id` | Update task completion status |
-| DELETE | `/tasks/:id` | Delete a task |
-
-### Request Examples
-
-#### Create a Task
-
-```bash
-curl -X POST http://localhost:3000/tasks \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title": "Buy groceries",
-    "description": "Buy milk, eggs, and bread"
-  }'
-```
-
-#### Get All Tasks
-
-```bash
-curl http://localhost:3000/tasks
-```
-
-#### Filter by Completion Status
-
-```bash
-# Get completed tasks
-curl http://localhost:3000/tasks?completed=true
-
-# Get pending tasks
-curl http://localhost:3000/tasks?completed=false
-```
-
-#### Update Task
-
-```bash
-curl -X PATCH http://localhost:3000/tasks/<task-id> \
-  -H "Content-Type: application/json" \
-  -d '{"completed": true}'
-```
-
-#### Delete Task
-
-```bash
-curl -X DELETE http://localhost:3000/tasks/<task-id>
-```
+| POST | `/tasks` | Create task |
+| GET | `/tasks` | List tasks (filter: `?completed=true\|false`) |
+| GET | `/tasks/:id` | Get task |
+| PATCH | `/tasks/:id` | Update task |
+| DELETE | `/tasks/:id` | Delete task |
 
 ## 🧪 Testing
 
 ```bash
-# Unit tests
-npm run test
-
-# E2E tests
-npm run test:e2e
-
-# Test coverage
-npm run test:cov
+npm run test        # Unit tests
+npm run test:e2e    # E2E tests
 ```
 
-## 📊 Database Schema
+## 📝 Tech Stack
 
-### Task Schema
+- NestJS 10
+- MongoDB Atlas
+- Mongoose ODM
+- Swagger/OpenAPI
+- TypeScript
+- Docker
 
-```typescript
-{
-  title: string          // Max 200 characters, required
-  description?: string   // Max 1000 characters, optional
-  completed: boolean     // Default: false
-  createdAt: Date        // Auto-generated
-  updatedAt: Date        // Auto-generated
-}
-```
+## 🔐 Security Notes
 
-## 🔒 Validation Rules
+⚠️ **IMPORTANT**: The `.env` file contains sensitive credentials and is in `.gitignore`. Never commit it to version control.
 
-- **Title**: Required, string, max 200 characters
-- **Description**: Optional, string, max 1000 characters
-- **Completed**: Optional, boolean
-
-## 🐛 Error Handling
-
-The API uses a global exception filter that provides consistent error responses:
-
-```json
-{
-  "statusCode": 404,
-  "timestamp": "2026-01-08T14:00:00.000Z",
-  "path": "/tasks/invalid-id",
-  "message": "Task with ID \"invalid-id\" not found"
-}
-```
-
-## 🌐 CORS Configuration
-
-CORS is enabled for all origins to allow the Flutter app to communicate with the API. In production, configure specific origins in `main.ts`.
-
-## 📝 Development Scripts
-
-```bash
-# Development
-npm run start:dev      # Run in watch mode
-npm run start:debug    # Run in debug mode
-
-# Build
-npm run build          # Compile TypeScript
-
-# Linting
-npm run lint           # Run ESLint
-npm run format         # Format code with Prettier
-
-# Testing
-npm run test           # Run unit tests
-npm run test:watch     # Run tests in watch mode
-npm run test:cov       # Generate coverage report
-npm run test:e2e       # Run E2E tests
-```
-
-## 🐳 Docker
-
-### Build Image
-
-```bash
-docker build -t todo-api .
-```
-
-### Run Container
-
-```bash
-docker run -p 3000:3000 \
-  -e MONGODB_URI=mongodb://host.docker.internal:27017/todo_db \
-  todo-api
-```
-
-## 🔍 Health Check
-
-The API includes a health check endpoint for Docker:
-
-```bash
-curl http://localhost:3000/health
-```
-
-## 🚧 Future Enhancements
-
-- [ ] Add pagination for task listing
-- [ ] Implement task search functionality
-- [ ] Add task categories/tags
-- [ ] User authentication and authorization
-- [ ] Task priority levels
-- [ ] Due dates and reminders
+For production:
+1. Use Google Cloud Secret Manager
+2. Or set env variables directly in Cloud Run console
+3. Rotate MongoDB credentials regularly
 
 ## 📄 License
 
-MIT License
-
-## 👨‍💻 Author
-
-Developed as a technical test demonstrating semi-senior level backend development practices.
+MIT
