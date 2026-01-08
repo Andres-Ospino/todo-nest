@@ -85,14 +85,6 @@ describe('TasksService', () => {
             mockTaskModel.limit.mockReturnThis();
             mockTaskModel.countDocuments.mockReturnThis();
 
-            // Mock exec for both find and countDocuments
-            // Since they are called in parallel via Promise.all, we need careful mocking if they rely on the same exec mock.
-            // However, typical jest mockResolvedValueOnce handles sequential calls.
-            // But here they might be called "simultaneously".
-            // Let's modify the service to mock exec differently or assume order.
-            // Actually, `countDocuments(filter).exec()` and `find(filter)...exec()`.
-            // We can assume exec will be called twice.
-
             mockTaskModel.exec
                 .mockResolvedValueOnce(tasks) // For find
                 .mockResolvedValueOnce(total); // For countDocuments
@@ -157,8 +149,8 @@ describe('TasksService', () => {
 
     describe('update', () => {
         it('should update a task', async () => {
-            const updateTaskDto: UpdateTaskDto = { completed: true };
-            const updatedTask = { ...mockTask, completed: true };
+            const updateTaskDto: UpdateTaskDto = { completed: true, title: 'Updated Title' };
+            const updatedTask = { ...mockTask, ...updateTaskDto };
 
             mockTaskModel.findByIdAndUpdate.mockReturnThis();
             mockTaskModel.exec.mockResolvedValue(updatedTask);
@@ -187,17 +179,17 @@ describe('TasksService', () => {
 
     describe('remove', () => {
         it('should delete a task', async () => {
-            mockTaskModel.deleteOne.mockReturnThis();
-            mockTaskModel.exec.mockResolvedValue({ deletedCount: 1 });
+            mockTaskModel.findByIdAndDelete.mockReturnThis();
+            mockTaskModel.exec.mockResolvedValue(mockTask);
 
             await service.remove('507f1f77bcf86cd799439011');
 
-            expect(mockTaskModel.deleteOne).toHaveBeenCalledWith({ _id: '507f1f77bcf86cd799439011' });
+            expect(mockTaskModel.findByIdAndDelete).toHaveBeenCalledWith('507f1f77bcf86cd799439011');
         });
 
         it('should throw NotFoundException when deleting non-existent task', async () => {
-            mockTaskModel.deleteOne.mockReturnThis();
-            mockTaskModel.exec.mockResolvedValue({ deletedCount: 0 });
+            mockTaskModel.findByIdAndDelete.mockReturnThis();
+            mockTaskModel.exec.mockResolvedValue(null);
 
             await expect(
                 service.remove('507f1f77bcf86cd799439011'),
