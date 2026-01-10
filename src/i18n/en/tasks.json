@@ -1,0 +1,31 @@
+{
+    "tasks": {
+        "created": "Task created successfully",
+        "updated": "Task updated successfully",
+        "deleted": "Task deleted successfully",
+        "notFound": "Task not found",
+        "fetchedAll": "Tasks retrieved successfully",
+        "title": "Tasks",
+        "empty": "No tasks available",
+        "completed": "completed",
+        "pending": "pending",
+        "count": {
+            "zero": "No tasks",
+            "one": "{count} task",
+            "other": "{count} tasks"
+        }
+    },
+    "validation": {
+        "titleRequired": "Title is required",
+        "titleTooLong": "Title cannot exceed {max} characters",
+        "descriptionTooLong": "Description cannot exceed {max} characters",
+        "invalidStatus": "Invalid status"
+    },
+    "errors": {
+        "internal": "Internal server error",
+        "badRequest": "Invalid request",
+        "unauthorized": "Unauthorized",
+        "forbidden": "Forbidden",
+        "notFound": "Resource not found"
+    }
+}

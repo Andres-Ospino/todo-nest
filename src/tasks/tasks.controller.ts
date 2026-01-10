@@ -10,6 +10,7 @@ import {
     HttpCode,
     HttpStatus,
 } from '@nestjs/common';
+import { I18nService } from 'nestjs-i18n';
 import {
     ApiTags,
     ApiOperation,
@@ -26,7 +27,10 @@ import { Task } from './schemas/task.schema';
 @ApiTags('tasks')
 @Controller('tasks')
 export class TasksController {
-    constructor(private readonly tasksService: TasksService) { }
+    constructor(
+        private readonly tasksService: TasksService,
+        private readonly i18n: I18nService,
+    ) { }
 
     @Post()
     @ApiOperation({ summary: 'Create a new task' })
@@ -36,8 +40,12 @@ export class TasksController {
         type: Task,
     })
     @ApiResponse({ status: 400, description: 'Bad Request - Invalid input data.' })
-    create(@Body() createTaskDto: CreateTaskDto): Promise<Task> {
-        return this.tasksService.create(createTaskDto);
+    async create(@Body() createTaskDto: CreateTaskDto): Promise<{ message: string; data: Task }> {
+        const task = await this.tasksService.create(createTaskDto);
+        return {
+            message: await this.i18n.translate('tasks.created'),
+            data: task,
+        };
     }
 
     @Get()
@@ -72,8 +80,12 @@ export class TasksController {
             },
         },
     })
-    findAll(@Query() filterDto: FilterTaskDto): Promise<{ data: Task[]; total: number; page: number; limit: number }> {
-        return this.tasksService.findAll(filterDto);
+    async findAll(@Query() filterDto: FilterTaskDto): Promise<{ message: string; data: Task[]; total: number; page: number; limit: number }> {
+        const result = await this.tasksService.findAll(filterDto);
+        return {
+            message: await this.i18n.translate('tasks.fetchedAll'),
+            ...result,
+        };
     }
 
     @Get(':id')
@@ -98,11 +110,15 @@ export class TasksController {
         type: Task,
     })
     @ApiResponse({ status: 404, description: 'Task not found' })
-    update(
+    async update(
         @Param('id') id: string,
         @Body() updateTaskDto: UpdateTaskDto,
-    ): Promise<Task> {
-        return this.tasksService.update(id, updateTaskDto);
+    ): Promise<{ message: string; data: Task }> {
+        const task = await this.tasksService.update(id, updateTaskDto);
+        return {
+            message: await this.i18n.translate('tasks.updated'),
+            data: task,
+        };
     }
 
     @Delete(':id')
@@ -114,7 +130,10 @@ export class TasksController {
         description: 'The task has been successfully deleted.',
     })
     @ApiResponse({ status: 404, description: 'Task not found' })
-    remove(@Param('id') id: string): Promise<void> {
-        return this.tasksService.remove(id);
+    async remove(@Param('id') id: string): Promise<{ message: string }> {
+        await this.tasksService.remove(id);
+        return {
+            message: await this.i18n.translate('tasks.deleted'),
+        };
     }
 }

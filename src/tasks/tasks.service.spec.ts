@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { I18nService } from 'nestjs-i18n';
 import { TasksService } from './tasks.service';
 import { Task } from './schemas/task.schema';
 import { CreateTaskDto } from './dto/create-task.dto';
@@ -38,6 +39,18 @@ describe('TasksService', () => {
         countDocuments: jest.fn().mockReturnThis(),
     });
 
+    const mockI18nService = {
+        translate: jest.fn().mockImplementation((key: string) => {
+            const translations: Record<string, string> = {
+                'tasks.notFound': 'Task not found',
+                'tasks.created': 'Task created successfully',
+                'tasks.updated': 'Task updated successfully',
+                'tasks.deleted': 'Task deleted successfully',
+            };
+            return Promise.resolve(translations[key] || key);
+        }),
+    };
+
     beforeEach(async () => {
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -45,6 +58,10 @@ describe('TasksService', () => {
                 {
                     provide: getModelToken(Task.name),
                     useValue: mockTaskModel,
+                },
+                {
+                    provide: I18nService,
+                    useValue: mockI18nService,
                 },
             ],
         }).compile();
@@ -137,13 +154,15 @@ describe('TasksService', () => {
             expect(mockTaskModel.findById).toHaveBeenCalledWith('507f1f77bcf86cd799439011');
         });
 
-        it('should throw NotFoundException when task not found', async () => {
+        it('should throw NotFoundException with translated message when task not found', async () => {
             mockTaskModel.findById.mockReturnThis();
             mockTaskModel.exec.mockResolvedValue(null);
 
             await expect(
                 service.findOne('507f1f77bcf86cd799439011'),
             ).rejects.toThrow(NotFoundException);
+
+            expect(mockI18nService.translate).toHaveBeenCalledWith('tasks.notFound');
         });
     });
 

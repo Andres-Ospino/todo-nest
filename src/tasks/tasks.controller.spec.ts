@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TasksController } from './tasks.controller';
 import { TasksService } from './tasks.service';
+import { I18nService } from 'nestjs-i18n';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 
@@ -25,6 +26,12 @@ describe('TasksController', () => {
         remove: jest.fn(),
     };
 
+    const mockI18nService = {
+        translate: jest.fn().mockImplementation((key: string) => {
+            return Promise.resolve(key);
+        }),
+    };
+
     beforeEach(async () => {
         const module: TestingModule = await Test.createTestingModule({
             controllers: [TasksController],
@@ -32,6 +39,10 @@ describe('TasksController', () => {
                 {
                     provide: TasksService,
                     useValue: mockTasksService,
+                },
+                {
+                    provide: I18nService,
+                    useValue: mockI18nService,
                 },
             ],
         }).compile();
@@ -55,30 +66,34 @@ describe('TasksController', () => {
 
             const result = await controller.create(createTaskDto);
 
-            expect(result).toEqual(mockTask);
+            expect(result).toHaveProperty('message');
+            expect(result).toHaveProperty('data');
+            expect(result.data).toEqual(mockTask);
             expect(service.create).toHaveBeenCalledWith(createTaskDto);
         });
     });
 
     describe('findAll', () => {
         it('should return an array of tasks', async () => {
-            const tasks = [mockTask];
+            const tasks = { data: [mockTask], total: 1, page: 1, limit: 10 };
             mockTasksService.findAll.mockResolvedValue(tasks);
 
             const result = await controller.findAll({});
 
-            expect(result).toEqual(tasks);
+            expect(result).toHaveProperty('message');
+            expect(result.data).toEqual([mockTask]);
             expect(service.findAll).toHaveBeenCalledWith({});
         });
 
         it('should return filtered tasks', async () => {
             const filterDto = { completed: true };
-            const completedTasks = [{ ...mockTask, completed: true }];
+            const completedTasks = { data: [{ ...mockTask, completed: true }], total: 1, page: 1, limit: 10 };
             mockTasksService.findAll.mockResolvedValue(completedTasks);
 
             const result = await controller.findAll(filterDto);
 
-            expect(result).toEqual(completedTasks);
+            expect(result).toHaveProperty('message');
+            expect(result.data).toEqual([{ ...mockTask, completed: true }]);
             expect(service.findAll).toHaveBeenCalledWith(filterDto);
         });
     });
@@ -102,7 +117,9 @@ describe('TasksController', () => {
 
             const result = await controller.update('507f1f77bcf86cd799439011', updateTaskDto);
 
-            expect(result).toEqual(updatedTask);
+            expect(result).toHaveProperty('message');
+            expect(result).toHaveProperty('data');
+            expect(result.data).toEqual(updatedTask);
             expect(service.update).toHaveBeenCalledWith('507f1f77bcf86cd799439011', updateTaskDto);
         });
     });
@@ -111,8 +128,9 @@ describe('TasksController', () => {
         it('should delete a task', async () => {
             mockTasksService.remove.mockResolvedValue(undefined);
 
-            await controller.remove('507f1f77bcf86cd799439011');
+            const result = await controller.remove('507f1f77bcf86cd799439011');
 
+            expect(result).toHaveProperty('message');
             expect(service.remove).toHaveBeenCalledWith('507f1f77bcf86cd799439011');
         });
     });

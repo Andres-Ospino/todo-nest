@@ -1,0 +1,31 @@
+{
+  "tasks": {
+    "created": "Tarea creada exitosamente",
+    "updated": "Tarea actualizada exitosamente",
+    "deleted": "Tarea eliminada exitosamente",
+    "notFound": "Tarea no encontrada",
+    "fetchedAll": "Tareas obtenidas exitosamente",
+    "title": "Tareas",
+    "empty": "No hay tareas disponibles",
+    "completed": "completada",
+    "pending": "pendiente",
+    "count": {
+      "zero": "No hay tareas",
+      "one": "{count} tarea",
+      "other": "{count} tareas"
+    }
+  },
+  "validation": {
+    "titleRequired": "El título es obligatorio",
+    "titleTooLong": "El título no puede exceder {max} caracteres",
+    "descriptionTooLong": "La descripción no puede exceder {max} caracteres",
+    "invalidStatus": "Estado inválido"
+  },
+  "errors": {
+    "internal": "Error interno del servidor",
+    "badRequest": "Solicitud inválida",
+    "unauthorized": "No autorizado",
+    "forbidden": "Acceso prohibido",
+    "notFound": "Recurso no encontrado"
+  }
+}

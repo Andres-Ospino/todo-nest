@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { I18nService } from 'nestjs-i18n';
 import { Task, TaskDocument } from './schemas/task.schema';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
@@ -8,7 +9,10 @@ import { FilterTaskDto } from './dto/filter-task.dto';
 
 @Injectable()
 export class TasksService {
-    constructor(@InjectModel(Task.name) private taskModel: Model<TaskDocument>) { }
+    constructor(
+        @InjectModel(Task.name) private taskModel: Model<TaskDocument>,
+        private readonly i18n: I18nService,
+    ) { }
 
     /**
      * Create a new task
@@ -56,7 +60,7 @@ export class TasksService {
         const task = await this.taskModel.findById(id).exec();
 
         if (!task) {
-            throw new NotFoundException(`Task with ID "${id}" not found`);
+            throw new NotFoundException(await this.i18n.translate('tasks.notFound'));
         }
 
         return task;
@@ -71,7 +75,7 @@ export class TasksService {
             .exec();
 
         if (!updatedTask) {
-            throw new NotFoundException(`Task with ID "${id}" not found`);
+            throw new NotFoundException(await this.i18n.translate('tasks.notFound'));
         }
 
         return updatedTask;
@@ -85,7 +89,7 @@ export class TasksService {
         const result = await this.taskModel.findByIdAndDelete(id).exec();
 
         if (!result) {
-            throw new NotFoundException(`Task with ID "${id}" not found`);
+            throw new NotFoundException(await this.i18n.translate('tasks.notFound'));
         }
     }
 }
