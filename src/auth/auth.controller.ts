@@ -1,4 +1,4 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Get } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
@@ -61,5 +61,29 @@ export class AuthController {
     @ApiResponse({ status: 401, description: 'Invalid credentials' })
     login(@Body() loginDto: LoginDto) {
         return this.authService.login(loginDto);
+    }
+
+    @Get('dev-token')
+    @ApiOperation({
+        summary: 'Get development token (for testing without login UI)',
+        description: 'Returns a valid JWT token for development purposes. Remove in production!'
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Development token generated',
+        schema: {
+            type: 'object',
+            properties: {
+                access_token: { type: 'string' },
+                message: { type: 'string' },
+            },
+        },
+    })
+    async getDevToken() {
+        // Create a dev user token without requiring login
+        return {
+            access_token: await this.authService.generateDevToken(),
+            message: 'Development token generated. Remove this endpoint in production!',
+        };
     }
 }

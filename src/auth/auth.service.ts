@@ -108,4 +108,18 @@ export class AuthService {
     async validateUser(userId: string) {
         return this.usersService.findById(userId);
     }
+
+    /**
+     * Generate a development token without authentication
+     * WARNING: Remove this in production!
+     */
+    async generateDevToken(): Promise<string> {
+        const payload = {
+            sub: 'dev-user-id',
+            email: 'dev@example.com',
+            name: 'Development User',
+        };
+
+        return this.jwtService.sign(payload);
+    }
 }
